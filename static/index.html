@@ -1,0 +1,209 @@
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Calculator</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      font-family: 'Segoe UI', sans-serif;
+    }
+
+    .calculator {
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-radius: 28px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      padding: 24px;
+      width: 320px;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.4);
+    }
+
+    .display {
+      background: rgba(0, 0, 0, 0.4);
+      border-radius: 16px;
+      padding: 20px 24px;
+      margin-bottom: 20px;
+      min-height: 100px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+
+    .display .expression {
+      font-size: 14px;
+      color: rgba(255, 255, 255, 0.4);
+      min-height: 20px;
+      word-break: break-all;
+    }
+
+    .display .result {
+      font-size: 48px;
+      color: rgba(255, 255, 255, 0.85);
+      font-weight: 300;
+      letter-spacing: -1px;
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    button {
+      border: none;
+      border-radius: 16px;
+      font-size: 20px;
+      font-weight: 500;
+      cursor: pointer;
+      height: 68px;
+      transition: all 0.15s ease;
+      outline: none;
+    }
+
+    button:active { transform: scale(0.93); }
+
+    /* Number buttons */
+    .btn-num {
+      background: rgba(255, 255, 255, 0.08);
+      color: rgba(255, 255, 255, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .btn-num:hover { background: rgba(255, 255, 255, 0.14); }
+
+    /* Operator buttons */
+    .btn-op {
+      background: rgba(100, 90, 180, 0.5);
+      color: white;
+      border: 1px solid rgba(120, 110, 200, 0.3);
+    }
+    .btn-op:hover { background: rgba(100, 90, 180, 0.7); }
+
+    /* Clear / Backspace */
+    .btn-clear {
+      background: rgba(100, 90, 180, 0.5);
+      color: white;
+      border: 1px solid rgba(120, 110, 200, 0.3);
+    }
+    .btn-clear:hover { background: rgba(100, 90, 180, 0.7); }
+
+    /* Equals button */
+    .btn-equals {
+      background: linear-gradient(135deg, #7c6df0, #a855f7);
+      color: white;
+      grid-row: span 2;
+      height: 100%;
+      border: none;
+      box-shadow: 0 8px 24px rgba(124, 109, 240, 0.4);
+    }
+    .btn-equals:hover { background: linear-gradient(135deg, #8f7ef5, #b668ff); }
+
+    /* Zero button spans 2 cols */
+    .btn-zero { grid-column: span 2; }
+  </style>
+</head>
+<body>
+  <div class="calculator">
+    <div class="display">
+      <div class="expression" id="expression"></div>
+      <div class="result" id="result">0</div>
+    </div>
+    <div class="buttons">
+      <button class="btn-clear" onclick="clearAll()">C</button>
+      <button class="btn-clear" onclick="backspace()">⌫</button>
+      <button class="btn-op" onclick="append('/')">÷</button>
+      <button class="btn-op" onclick="append('*')">×</button>
+
+      <button class="btn-num" onclick="append('7')">7</button>
+      <button class="btn-num" onclick="append('8')">8</button>
+      <button class="btn-num" onclick="append('9')">9</button>
+      <button class="btn-op" onclick="append('-')">−</button>
+
+      <button class="btn-num" onclick="append('4')">4</button>
+      <button class="btn-num" onclick="append('5')">5</button>
+      <button class="btn-num" onclick="append('6')">6</button>
+      <button class="btn-op" onclick="append('+')">+</button>
+
+      <button class="btn-num" onclick="append('1')">1</button>
+      <button class="btn-num" onclick="append('2')">2</button>
+      <button class="btn-num" onclick="append('3')">3</button>
+      <button class="btn-equals" onclick="calculate()">=</button>
+
+      <button class="btn-num btn-zero" onclick="append('0')">0</button>
+      <button class="btn-num" onclick="append('.')">.</button>
+    </div>
+  </div>
+
+  <script>
+    let expr = '';
+
+    function updateDisplay(val) {
+      document.getElementById('result').textContent = val || '0';
+    }
+
+    function append(val) {
+      expr += val;
+      document.getElementById('expression').textContent = expr;
+    }
+
+    function clearAll() {
+      expr = '';
+      document.getElementById('expression').textContent = '';
+      updateDisplay('0');
+    }
+
+    function backspace() {
+      expr = expr.slice(0, -1);
+      document.getElementById('expression').textContent = expr;
+      if (!expr) updateDisplay('0');
+    }
+
+    async function calculate() {
+      if (!expr) return;
+      try {
+        const res = await fetch('/api/calc', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ expression: expr })
+        });
+        const data = await res.json();
+        if (data.success) {
+          updateDisplay(data.result);
+          document.getElementById('expression').textContent = expr + ' =';
+          expr = String(data.result);
+        } else {
+          updateDisplay('Error');
+          expr = '';
+        }
+      } catch {
+        updateDisplay('Error');
+        expr = '';
+      }
+    }
+
+    // Keyboard support
+    document.addEventListener('keydown', e => {
+      if (e.key >= '0' && e.key <= '9') append(e.key);
+      else if (['+', '-', '*', '/'].includes(e.key)) append(e.key);
+      else if (e.key === '.') append('.');
+      else if (e.key === 'Enter' || e.key === '=') calculate();
+      else if (e.key === 'Backspace') backspace();
+      else if (e.key === 'Escape') clearAll();
+    });
+  </script>
+</body>
+</html>
+```
+
